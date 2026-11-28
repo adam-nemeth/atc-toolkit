@@ -5,6 +5,8 @@ const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
   ".png": "image/png", ".svg": "image/svg+xml", ".css": "text/css", ".csv": "text/csv" };
 http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  // An empty page on the same origin, for putting stored data in place before the app opens.
+  if (p === "/__blank") { res.writeHead(200, { "Content-Type": "text/html" }); res.end("<!doctype html><title>blank</title>"); return; }
   if (p.endsWith("/")) p += "index.html";
   const file = path.join(root, p);
   if (!file.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }

@@ -5,7 +5,9 @@ const { expect } = require("@playwright/test");
 // answer like the pvvx firmware on characteristic 0x1F1F, and records what the app sends.
 //   sensors: [{ name: "ATC_A1B2C3", n: 50 readings, every: 600 s, clockOffset: s the clock is off,
 //              finish: false = never sends the end-of-transfer packet, lost: [record numbers left out],
-//              silent: [commands it doesn't answer], unreachable: true = connecting fails }]
+//              silent: [commands it doesn't answer], unreachable: true = connecting fails,
+//              drift: s its clock gained since the first reading, logsDuring: readings logged during the
+//              download, dueIn: s until the next reading is logged (counted from the download) }]
 // The test picks a sensor in the "Bluetooth picker" with fake.pick(page, name) before tapping Connect.
 function installFakeBluetooth({ sensors }) {
   const uuid16 = n => `0000${n.toString(16).padStart(4, "0")}-0000-1000-8000-00805f9b34fb`;
@@ -18,9 +20,16 @@ function installFakeBluetooth({ sensors }) {
   for (const spec of sensors) {
     const s = state.sensors[spec.name] = { sent: [], clockSet: null, erased: 0, connects: 0, cfg: CFG.slice(), btName: spec.name,
       offset: spec.clockOffset || 0, log: [] };
-    const now = nowSec(), every = spec.every || 600;
-    for (let i = (spec.n ?? 50) - 1; i >= 0; i--)   // oldest first; the newest one minute ago
-      s.log.push([now - 60 - i * every + s.offset, 20 + (i % 10) / 4, 45 + (i % 7), 2990]);
+    const now = nowSec(), every = spec.every || 600, n = spec.n ?? 50, during = spec.logsDuring || 0;
+    // Oldest first; the newest one minute ago. A drifting clock (drift: seconds fast now) gained its error
+    // steadily since the first reading, which is when it was last set.
+    const first = now - 60 - (n - 1) * every, sensorTime = t => t + (spec.drift ? spec.drift * (t - first) / (now - first) : 0);
+    const reading = (t, i) => [Math.round(sensorTime(t)) + s.offset, 20 + (i % 10) / 4, 45 + (i % 7), 2990];
+    for (let i = n - 1; i >= 0; i--) s.log.push(reading(now - 60 - i * every, i));
+    if (spec.drift) s.offset += spec.drift;
+    // Readings logged while the download runs: the newest `logsDuring` ones are only logged after it.
+    s.later = during ? s.log.splice(s.log.length - during, during) : [];
+    s.dumps = 0;
     const dev = new EventTarget(), chr = new EventTarget();
     dev.name = spec.name; dev.id = "fake-" + spec.name;
     chr.uuid = uuid16(0x1f1f); chr.properties = { read: true, write: true, notify: true };
@@ -39,7 +48,15 @@ function installFakeBluetooth({ sensors }) {
       else if (c === 0x23 && d.length === 1) notify([0x23, ...le32(nowSec() + s.offset)]);
       else if (c === 0x23) { s.clockSet = u32(d, 1); s.offset = s.clockSet - nowSec(); notify([0x23, ...d.slice(1, 5)]); }
       else if (c === 0x35) {
-        const want = d[1] | d[2] << 8, recs = s.log.slice().reverse().slice(0, want);
+        const want = d[1] | d[2] << 8;
+        if (!s.dumps++ && spec.dueIn != null && s.log.length) {
+          // The next reading is due `dueIn` seconds from now (sensor clock): move the log so it is, and log it then.
+          const last = s.log[s.log.length - 1][0], shift = nowSec() + s.offset + spec.dueIn - every - last;
+          s.log.forEach(r => r[0] += shift);
+          setTimeout(() => s.log.push([last + shift + every, 22, 50, 2990]), spec.dueIn * 1000);
+        }
+        const recs = s.log.slice().reverse().slice(0, want);
+        if (want > 1000 && s.later.length) setTimeout(() => s.log.push(...s.later.splice(0)), 50);   // logged meanwhile
         recs.forEach(([t, tc, h, mv], i) => {
           if (!(spec.lost || []).includes(i + 1))
             notify([0x35, ...le16(i + 1), ...le32(t), ...le16(Math.round(tc * 100) & 0xffff), ...le16(Math.round(h * 100)), ...le16(mv)]);
@@ -149,4 +166,39 @@ function csvFile(n = 30, { start = Math.floor(Date.now() / 1000) - n * 600 } = {
   return lines.join("\r\n") + "\r\n";
 }
 
-module.exports = { installFakeBluetooth, openApp, answer, fake, showTab, connect, csvFile, SENSOR_A, SENSOR_B };
+// Exports every reading of every sensor as CSV (comma format) and returns the rows as
+// [{ t: unix time, sensorT: the sensor's own time (unix), temp, hum, mv }].
+async function exportCsv(page) {
+  await showTab(page, "history");
+  await page.locator("#btnExport").click();
+  await page.locator("#expLocale").selectOption("en");
+  await page.locator("#expZip").evaluate(e => { if (e.checked) e.click(); });
+  const dl = page.waitForEvent("download");
+  await page.locator("#expOk").click();
+  const file = await dl;
+  if (await page.locator("#dlg").evaluate(d => d.open)) await answer(page, "saved?");
+  const text = require("fs").readFileSync(await file.path(), "utf8");
+  const unix = s => s ? Date.parse(s.replace(" ", "T") + "Z") / 1000 : null;
+  return text.trim().split(/\r?\n/).slice(1).map(l => {
+    const [ts, off, temp, hum, mv, sts] = l.split(",");
+    const o = (off[0] === "-" ? -1 : 1) * (+off.slice(1, 3) * 3600 + +off.slice(4, 6) * 60);
+    const t = unix(ts) - o;
+    return { t, sensorT: sts ? unix(sts) - o : t, temp: +temp, hum: +hum, mv: +mv };   // empty = the same time
+  });
+}
+
+// Puts data in this browser's storage as an older version of the app left it, before the app opens:
+// localStorage entries ({ key: value }) and IndexedDB history records ([{ dev, samples }]).
+async function seedStorage(page, { local = {}, history = [] }) {
+  await page.goto("/__blank");
+  await page.evaluate(async ({ local, history }) => {
+    for (const [k, v] of Object.entries(local)) localStorage.setItem(k, JSON.stringify(v));
+    const db = await new Promise((res, rej) => { const r = indexedDB.open("atc_history", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("history", { keyPath: "dev" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    await new Promise((res, rej) => { const tx = db.transaction("history", "readwrite");
+      for (const h of history) tx.objectStore("history").put(h); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    db.close();
+  }, { local, history });
+}
+
+module.exports = { installFakeBluetooth, openApp, answer, fake, showTab, connect, csvFile, exportCsv, seedStorage, SENSOR_A, SENSOR_B };

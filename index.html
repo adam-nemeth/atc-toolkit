@@ -755,7 +755,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <!-- Pure logic (also used by the tests); the ?v= makes phones fetch the new copy with each release. -->
-<script src="core.js?v=2026-11-28.140"></script>
+<script src="core.js?v=2026-11-28.141"></script>
 <script>
 "use strict";
 const LOCALE = "en-GB";  // dates and numbers match the English texts, whatever the phone's language
@@ -803,7 +803,12 @@ function demoHistory(seed, base, swing, hum, mv = 2992, fall = 0.4) {
 // ===== Small storage helpers (localStorage for prefs, IndexedDB for history) =====
 function lsGet(k, d) {
   if (DEMO) return demoLS.has(k) ? JSON.parse(JSON.stringify(demoLS.get(k))) : d;
-  try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; }
+  // Damaged entries (not JSON, null, or a value of the wrong kind) give the default, so the app still opens.
+  try {
+    const v = localStorage.getItem(k); if (v == null) return d;
+    const p = JSON.parse(v);
+    return p == null || (d != null && Array.isArray(d) !== Array.isArray(p)) || (d != null && typeof d !== typeof p) ? d : p;
+  } catch { return d; }
 }
 function lsSet(k, v) { if (DEMO) { demoLS.set(k, v); return; } try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 
@@ -874,7 +879,7 @@ async function mergeInto(dev, newSamples) {
 // with stacks. Kept across page reloads (last LOG_MAX lines) so a crash or iOS reload doesn't lose it.
 // Version: the day it's published (Hungarian time), then the build number, counting every version ever published (v125 was the last plain one).
 // Also in core.js?v= (the <script> tag above) and VERSION in python/ATC_MiThermometer_tools.py when it changes.
-const APP_VERSION = "2026-11-28.140";
+const APP_VERSION = "2026-11-28.141";
 const LOG_MAX = 4000;
 const logLines = lsGet("debugLog", []);
 let logDirty = false;
@@ -1278,7 +1283,7 @@ function renderRooms() {
 
 // Batch: the sensors the user wants. Only those that are available right now are ticked and used; one
 // that's wanted but not available gets its tick when it's heard.
-const batchSel = new Set(lsGet("batchSel", null) || knownNames());
+const batchSel = new Set([lsGet("batchSel", null)].filter(Array.isArray)[0] || knownNames());
 const isTicked = name => batchSel.has(name) && reachable.has(name);
 const saveSel = () => lsSet("batchSel", [...batchSel]);
 // ===== Sensor list import / export (sensors.json, the same format as the Python tool) =====
@@ -1973,6 +1978,7 @@ async function dump(opts = {}) {
       d.sort((a, b) => a - b);
       noteSensorLog(sensorName, result.deleted ? 0 : raw.length, d.length ? d[d.length >> 1] : null);
     }
+    clearInterval(ui);   // the progress line mustn't overwrite the result (refreshing the list below can take a while)
     if (!opts.onProgress) $("dumpStatus").textContent = `${raw.length} readings downloaded · ${total} stored` + (result.problem ? ` · incomplete: ${result.problem}${del ? ", so the clock was not set and nothing was erased" : ""}; download again` : "") + (drift && drift.stretches.some(s => s.applied) ? ` · ${driftSummary(drift)}` : "");
     result.drift = drift ? driftSummary(drift) : "";
     toast(result.problem ? `Download incomplete: ${result.problem}${raw.length ? `, ${count(raw.length, "reading")} saved` : ""}` : result.empty ? "No readings on the sensor" : del && !result.deleted ? `${count(raw.length, "reading")} saved, but the sensor was not erased${result.synced ? " (its clock was set)" : ""}`

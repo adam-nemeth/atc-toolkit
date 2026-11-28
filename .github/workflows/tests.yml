@@ -3,6 +3,12 @@ name: Tests
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      update_screenshots:
+        description: "Make new saved chart pictures (after a change to the look on purpose)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,7 +33,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - run: npx playwright test ${{ inputs.update_screenshots && '--update-snapshots' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: inputs.update_screenshots
+        with:
+          name: screenshots
+          path: tests/e2e/visual.spec.js-snapshots/
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

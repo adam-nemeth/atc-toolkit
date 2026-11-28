@@ -75,7 +75,7 @@ python -m unittest discover -s tests
 
 Both test the clock-drift correction against the same simulated sensor logs ([`tests/fixtures`](tests/fixtures/), made by [`tests/make_fixtures.py`](tests/make_fixtures.py)), so the app and the Python tool stay in step.
 
-The browser tests ([`tests/e2e`](tests/e2e/)) open the real page in headless Chromium at iPhone 13 mini size and use it like a person would: the demo, the chart, settings, CSV import and export, backup and restore, and the Sensor and Batch tabs with fake Bluetooth sensors that answer like the pvvx firmware. They check, for example, that a sensor's log is only erased after all its readings are saved, and never after a download that stopped early or lost readings. They need Node.js and, once, Playwright:
+The browser tests ([`tests/e2e`](tests/e2e/)) open the real page in headless Chromium at iPhone 13 mini size and use it like a person would: the demo, the chart, settings, CSV import and export, backup and restore, and the Sensor and Batch tabs with fake Bluetooth sensors that answer like the pvvx firmware. They check, for example, that a sensor's log is only erased after all its readings are saved, and never after a download that stopped early or lost readings; that clock drift, clocks on local time and daylight-saving changes give the right times; and that data saved by older versions still opens. Pictures of the chart are compared with saved Linux ones in CI; after changing the look on purpose, run the Tests workflow by hand with "update screenshots" ticked and commit the pictures from its artifact. They need Node.js and, once, Playwright:
 
 ```
 npm install
