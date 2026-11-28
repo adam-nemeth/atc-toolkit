@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>Xiaomi thermometer history & charts on iPhone - ATC MiThermometer Companion</title>
+<title>Xiaomi thermometer history & charts on iPhone - ATC MiThermometer Toolkit</title>
 <meta name="description" content="Record and view the temperature and humidity history of Xiaomi Mi thermometers (LYWSD03MMC, pvvx ATC firmware) on an iPhone or computer: download over Bluetooth, charts, compare rooms, CSV export. Free, no app, no cloud.">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="ATC Companion">
+<meta name="apple-mobile-web-app-title" content="ATC Toolkit">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Xiaomi thermometer history & charts on iPhone">
 <meta property="og:description" content="Download, chart and compare the temperature and humidity of Xiaomi LYWSD03MMC sensors (pvvx ATC firmware) over Bluetooth. Free, no app, no cloud.">
-<meta property="og:url" content="https://adam-nemeth.github.io/atc-companion/">
-<meta property="og:image" content="https://adam-nemeth.github.io/atc-companion/screenshots/social.png">
+<meta property="og:url" content="https://adam-nemeth.github.io/atc-toolkit/">
+<meta property="og:image" content="https://adam-nemeth.github.io/atc-toolkit/screenshots/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The app on a computer: latest values per room, the sensor list and a temperature and humidity chart">
@@ -338,7 +338,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
 </head>
 <body>
 <main>
-  <h1>ATC MiThermometer Companion <span class="muted" id="appVersionTop" style="display:block;font-weight:500;font-size:13px;line-height:18px"></span></h1>
+  <h1>ATC MiThermometer Toolkit <span class="muted" id="appVersionTop" style="display:block;font-weight:500;font-size:13px;line-height:18px"></span></h1>
   <nav class="tabs" id="tabs">
     <button data-go="single">Sensor</button>
     <button data-go="all">Batch</button>
@@ -755,7 +755,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <!-- Pure logic (also used by the tests); the ?v= makes phones fetch the new copy with each release. -->
-<script src="core.js?v=2026-11-28.141"></script>
+<script src="core.js?v=2026-11-28.142"></script>
 <script>
 "use strict";
 const LOCALE = "en-GB";  // dates and numbers match the English texts, whatever the phone's language
@@ -879,7 +879,7 @@ async function mergeInto(dev, newSamples) {
 // with stacks. Kept across page reloads (last LOG_MAX lines) so a crash or iOS reload doesn't lose it.
 // Version: the day it's published (Hungarian time), then the build number, counting every version ever published (v125 was the last plain one).
 // Also in core.js?v= (the <script> tag above) and VERSION in python/ATC_MiThermometer_tools.py when it changes.
-const APP_VERSION = "2026-11-28.141";
+const APP_VERSION = "2026-11-28.142";
 const LOG_MAX = 4000;
 const logLines = lsGet("debugLog", []);
 let logDirty = false;
@@ -2642,7 +2642,7 @@ function doExport() {
   const d = $("expDlg"), devs = expPicked(), zip = expZipOn(), all = $("expRange").value === "0" && devs.length === cmpAll().length;
   const made = devs.map(expMake).filter(f => f.rows), rows = made.reduce((n, f) => n + f.rows, 0), subject = `Thermometer readings: ${made.length === 1 ? histLabel(devs.find(x => expMake(x).rows)) : count(made.length, "sensor")}`;
   expRun++;
-  const items = zip && made.length > 1 ? [{ name: `ATC-Companion-readings-${stamp()}.zip`, rows, data: makeZip(made), type: "application/zip", fileOnly: true }]
+  const items = zip && made.length > 1 ? [{ name: `ATC-Toolkit-readings-${stamp()}.zip`, rows, data: makeZip(made), type: "application/zip", fileOnly: true }]
     : made.map(f => ({ name: f.name, rows: f.rows, data: f.data, text: new TextDecoder().decode(f.data) }));
   // Every sensor's full history counts as a backup (once the share sheet reports success).
   const counts = Object.fromEntries([...histCache].map(([k, s]) => [k, s.length]));
@@ -2709,8 +2709,8 @@ function shareBackup() {
   if (!rows && !knownNames().length) { toast("Nothing to back up yet", "warn"); return; }
   const text = makeBackup({ version: APP_VERSION, created: new Date().toISOString(),
     sensors: { rooms, known, removed: [...removedSensors], selected: [...batchSel] }, settings: prefs, clockLog: lsGet("clockLog", {}), readings });
-  shareFiles([{ name: `ATC-Companion-backup-v${APP_VERSION}-${stamp()}.json`, rows, text, type: "application/json", fileOnly: true }],
-    `ATC Companion backup: ${count(Object.keys(readings).length, "sensor")}, ${count(rows, "reading")}`, () => noteBackup(counts));
+  shareFiles([{ name: `ATC-Toolkit-backup-v${APP_VERSION}-${stamp()}.json`, rows, text, type: "application/json", fileOnly: true }],
+    `ATC Toolkit backup: ${count(Object.keys(readings).length, "sensor")}, ${count(rows, "reading")}`, () => noteBackup(counts));
 }
 // Adds a backup to what's here: nothing is deleted, and what this phone knows about a sensor goes first.
 async function restoreBackup(file) {
@@ -3795,7 +3795,7 @@ function setupChartGestures() {
 }
 
 // ===== Wire up =====
-function logText() { return `ATC MiThermometer Companion debug log (app version ${APP_VERSION}, exported ${new Date().toString()})\n${navigator.userAgent}\n\n${logLines.join("\n")}\n`; }
+function logText() { return `ATC MiThermometer Toolkit debug log (app version ${APP_VERSION}, exported ${new Date().toString()})\n${navigator.userAgent}\n\n${logLines.join("\n")}\n`; }
 function sendLog() {
   const name = `atc_debug_log_${stamp()}.txt`, text = logText();
   const file = new File([text], name, { type: "text/plain" });
@@ -3805,7 +3805,7 @@ function sendLog() {
     if (e && e.name === "AbortError") { $("logMsg").textContent = "Cancelled."; return; }
     $("logMsg").textContent = "Share failed (" + describeErr(e) + "); use Copy log instead.";
   };
-  if (canFiles) navigator.share({ files: [file], title: "ATC debug log", text: "ATC MiThermometer Companion debug log attached." }).then(ok, fail);
+  if (canFiles) navigator.share({ files: [file], title: "ATC debug log", text: "ATC MiThermometer Toolkit debug log attached." }).then(ok, fail);
   else if (navigator.share) navigator.share({ title: "ATC debug log", text }).then(ok, fail);
   else downloadFiles([{ name, text }]);
 }

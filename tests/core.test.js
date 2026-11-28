@@ -253,6 +253,10 @@ test("backup: what's saved comes back, damaged parts are left out", () => {
   assert.deepEqual([bad.rooms, bad.known, bad.settings], [{}, { ATC_A1B2C3: {} }, {}]);
   for (const text of ["", "no json", "[]", "{}", '{"app":"other","format":1,"readings":{}}']) assert.throws(() => core.parseBackup(text), /isn't a backup/);
   assert.throws(() => core.parseBackup('{"app":"atc-companion","format":99,"readings":{}}'), /newer version/);
+  // New backups carry the new name; ones made before the rename (atc-companion) restore the same.
+  assert.equal(JSON.parse(core.makeBackup(d)).app, "atc-toolkit");
+  const before = core.parseBackup(core.makeBackup(d).replace('"app":"atc-toolkit"', '"app":"atc-companion"'));
+  assert.deepEqual(before.readings, d.readings);
 });
 
 test("backup: clock records are joined", () => {

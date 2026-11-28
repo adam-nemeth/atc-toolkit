@@ -1,8 +1,8 @@
-# ATC MiThermometer Companion
+# ATC MiThermometer Toolkit
 
 **Record and view the temperature and humidity history of your Xiaomi Mi Temperature and Humidity Monitor 2 (LYWSD03MMC) on an iPhone**, without Home Assistant, a gateway, the Mi Home app or a cloud account. A free web app for sensors running [pvvx's ATC firmware](https://github.com/pvvx/ATC_MiThermometer), plus a [command-line tool](python/) for Windows, macOS and Linux.
 
-**Open the app:** https://adam-nemeth.github.io/atc-companion/ · **Try it without a sensor:** [demo](https://adam-nemeth.github.io/atc-companion/?demo)
+**Open the app:** https://adam-nemeth.github.io/atc-toolkit/ · **Try it without a sensor:** [demo](https://adam-nemeth.github.io/atc-toolkit/?demo)
 
 <p>
   <img src="screenshots/sensor.png" width="270" alt="Sensor tab: latest values per sensor, sensor list with log fill level and battery warning">

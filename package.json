@@ -1,7 +1,7 @@
 {
-  "name": "atc-companion",
+  "name": "atc-toolkit",
   "private": true,
-  "description": "Tests for the ATC MiThermometer Companion web app (the app itself needs no build or install)",
+  "description": "Tests for the ATC MiThermometer Toolkit web app (the app itself needs no build or install)",
   "scripts": {
     "test": "node --test tests/",
     "test:e2e": "playwright test",

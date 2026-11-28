@@ -403,7 +403,9 @@ function missingRecords(nums) {
 }
 
 // ===== Complete backup (one JSON file) =====
-const BACKUP_APP = "atc-companion", BACKUP_FORMAT = 1;
+const BACKUP_APP = "atc-toolkit", BACKUP_FORMAT = 1;
+// Backups made before the app was renamed (v2026-11-28.142) say "atc-companion"; they restore the same.
+const BACKUP_APPS = [BACKUP_APP, "atc-companion"];
 // d: { version, created, sensors: { rooms, known, removed, selected }, settings, clockLog, readings }
 const makeBackup = d => JSON.stringify(Object.assign({ app: BACKUP_APP, format: BACKUP_FORMAT }, d));
 // Reads a backup file. Throws an Error with a message for the user if it isn't one. Only entries that look
@@ -413,7 +415,7 @@ function parseBackup(text) {
   const entries = o => isObj(o) ? Object.entries(o).filter(([k]) => k.length <= 80 && !["__proto__", "constructor", "prototype"].includes(k)) : [];
   let d = null;
   try { d = JSON.parse(text); } catch {}
-  if (!isObj(d) || d.app !== BACKUP_APP || !isNum(d.format) || !isObj(d.readings)) throw new Error("This isn't a backup of this app.");
+  if (!isObj(d) || !BACKUP_APPS.includes(d.app) || !isNum(d.format) || !isObj(d.readings)) throw new Error("This isn't a backup of this app.");
   if (d.format > BACKUP_FORMAT) throw new Error("This backup was made by a newer version of the app. Reload the page and try again.");
   // The app version that made it: a number up to v125, then "2026-11-25.126" (day.build number).
   const version = isNum(d.version) ? String(d.version) : typeof d.version === "string" && /^[0-9][0-9.-]{0,19}$/.test(d.version) ? d.version : "";
