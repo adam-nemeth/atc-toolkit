@@ -80,6 +80,20 @@ test("sensor list: import from JSON, export it, clear it", async ({ page }) => {
   await expect(page.locator("#sensorsMsg")).toContainText("cleared");
 });
 
+test("About, at the bottom of Settings, links to the project page", async ({ page }) => {
+  await openApp(page);
+  await showTab(page, "settings");
+  const about = page.locator("#aboutCard");
+  await expect(about).toBeVisible();
+  await expect(about).toContainText(await page.evaluate(() => APP_VERSION));
+  await expect(page.locator("#aboutLink")).toHaveAttribute("href", "https://github.com/adam-nemeth/atc-toolkit");
+  await expect(page.locator("#aboutLink")).toHaveAttribute("target", "_blank");
+  // The last card on the Settings tab.
+  const last = await page.evaluate(() => [...document.querySelectorAll('section[data-tab~="settings"]')].filter(s => s.offsetParent)
+    .sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0].id);
+  expect(last).toBe("aboutCard");
+});
+
 test("the debug log records what happened and can be cleared", async ({ page }) => {
   await openApp(page);
   await showTab(page, "settings");
