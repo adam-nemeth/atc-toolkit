@@ -755,7 +755,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <!-- Pure logic (also used by the tests); the ?v= makes phones fetch the new copy with each release. -->
-<script src="core.js?v=2026-11-28.139"></script>
+<script src="core.js?v=2026-11-28.140"></script>
 <script>
 "use strict";
 const LOCALE = "en-GB";  // dates and numbers match the English texts, whatever the phone's language
@@ -874,7 +874,7 @@ async function mergeInto(dev, newSamples) {
 // with stacks. Kept across page reloads (last LOG_MAX lines) so a crash or iOS reload doesn't lose it.
 // Version: the day it's published (Hungarian time), then the build number, counting every version ever published (v125 was the last plain one).
 // Also in core.js?v= (the <script> tag above) and VERSION in python/ATC_MiThermometer_tools.py when it changes.
-const APP_VERSION = "2026-11-28.139";
+const APP_VERSION = "2026-11-28.140";
 const LOG_MAX = 4000;
 const logLines = lsGet("debugLog", []);
 let logDirty = false;
@@ -3107,7 +3107,8 @@ function drawTimeAxis({ el, col, x, L, T, W, pw, ph, t0, t1, span }) {
     for (const t of ticks) { const p = centred(x(t), textW(f.format(new Date(t * 1000)), bold)); if (p.l < right + 6) return false; right = p.r; }
     return true; };
   let tk, f1, f2;
-  for (let n = Math.max(3, Math.floor(pw / 56)), m = Math.max(3, Math.floor(pw / 42)); ; n--, m--) {
+  // At least 4 times of day (a phone's 24 h chart: 00:00, 06:00, 12:00, 18:00); fewer only if they don't fit.
+  for (let n = Math.max(4, Math.floor(pw / 56)), m = Math.max(3, Math.floor(pw / 42)); ; n--, m--) {
     tk = timeTicks(t0, t1, Math.max(1, n), Math.max(1, m)); [f1, f2] = formatsFor(tk.unit);
     if (fits(tk.ticks, f1, false) || (n <= 1 && m <= 1)) break;
   }

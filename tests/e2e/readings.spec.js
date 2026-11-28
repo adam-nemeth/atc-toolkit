@@ -22,7 +22,7 @@ test("demo chart: axes, stats, ranges and the time axis", async ({ page }) => {
   // 24 h: times of day on top, the date under the first one and under 00:00.
   await page.locator('#rangeBtns [data-h="24"]').click();
   const labels = await axisText(page);
-  expect(labels.filter(s => /^\d\d:\d\d$/.test(s)).length, labels.join("|")).toBeGreaterThanOrEqual(2);
+  expect(labels.filter(s => /^\d\d:\d\d$/.test(s)).length, labels.join("|")).toBeGreaterThanOrEqual(4);
   expect(labels.filter(s => /^\d{1,2} [A-Z][a-z]{2}$/.test(s)).length).toBeGreaterThanOrEqual(1);
   expect(labels.some(s => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(s))).toBe(false);
   expect(errors).toEqual([]);
