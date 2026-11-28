@@ -625,6 +625,15 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
     </div>
     <p class="muted" id="tzHelp" style="font-size:12px;margin-top:2px"></p>
     <div class="row">
+      <label class="fld">Show temperatures in
+        <select id="tempUnit">
+          <option value="C">°C (default)</option>
+          <option value="F">°F</option>
+        </select>
+      </label>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:2px">Downloaded, exported and backed-up readings stay in °C.</p>
+    <div class="row">
       <label><input type="checkbox" id="showNow"> Show “Sensors now” on the Sensor tab</label>
     </div>
     <button class="linkbtn info" data-more="showNowHelp" style="margin-top:6px">What's that?</button>
@@ -655,7 +664,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
       <label class="fld">CSV format
         <select id="csvLocale">
           <option value="en">Commas, 1.5</option>
-          <option value="hu">Semicolons, 1,5 (Hungarian Excel)</option>
+          <option value="hu">Semicolons, 1,5 (decimal-comma Excel)</option>
         </select>
       </label>
     </div>
@@ -671,7 +680,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
       <label><input type="checkbox" id="cfOn"> Shade the comfortable range</label>
     </div>
     <div class="row">
-      <label>Temperature °C <input type="number" id="cfTLo" step="0.5" style="width:70px"> – <input type="number" id="cfTHi" step="0.5" style="width:70px"></label>
+      <label>Temperature <span class="tunit">°C</span> <input type="number" id="cfTLo" step="0.5" style="width:70px"> – <input type="number" id="cfTHi" step="0.5" style="width:70px"></label>
       <label>Humidity % <input type="number" id="cfHLo" step="1" style="width:70px"> – <input type="number" id="cfHHi" step="1" style="width:70px"></label>
     </div>
     </div>
@@ -699,7 +708,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
       <label><input type="checkbox" id="fsOn"> Fixed scale (same axes for every sensor and zoom)</label>
     </div>
     <div class="row">
-      <label>Temperature °C <input type="number" id="fsTLo" step="1" style="width:70px"> – <input type="number" id="fsTHi" step="1" style="width:70px"></label>
+      <label>Temperature <span class="tunit">°C</span> <input type="number" id="fsTLo" step="1" style="width:70px"> – <input type="number" id="fsTHi" step="1" style="width:70px"></label>
       <label>Humidity % <input type="number" id="fsHLo" step="5" style="width:70px"> – <input type="number" id="fsHHi" step="5" style="width:70px"></label>
     </div>
     </div>
@@ -738,7 +747,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
   <div class="expHead"><b>Sensors</b><button class="linkbtn info" id="expAll">All</button><button class="linkbtn info" id="expNone">None</button></div>
   <div id="expList"></div>
   <div class="row"><label class="fld">Readings <select id="expRange"></select></label></div>
-  <div class="row"><label class="fld">Format <select id="expLocale"><option value="en">Commas, 1.5</option><option value="hu">Semicolons, 1,5 (Hungarian Excel)</option></select></label></div>
+  <div class="row"><label class="fld">Format <select id="expLocale"><option value="en">Commas, 1.5</option><option value="hu">Semicolons, 1,5 (decimal-comma Excel)</option></select></label></div>
   <div class="row" id="expZipRow"><label><input type="checkbox" id="expZip"> Put them in one ZIP file</label></div>
   <p class="muted" id="expSum"></p>
   <div class="btns"><button id="expCancel">Cancel</button><button id="expOk" class="primary">Export…</button></div>
@@ -746,7 +755,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <!-- Pure logic (also used by the tests); the ?v= makes phones fetch the new copy with each release. -->
-<script src="core.js?v=2026-11-28.137"></script>
+<script src="core.js?v=2026-11-28.138"></script>
 <script>
 "use strict";
 const LOCALE = "en-GB";  // dates and numbers match the English texts, whatever the phone's language
@@ -800,7 +809,16 @@ function lsSet(k, v) { if (DEMO) { demoLS.set(k, v); return; } try { localStorag
 
 // Sensors and their descriptions live only in this browser's storage (import a sensors.json in Settings).
 let rooms = lsGet("rooms", {});
-const prefs = Object.assign({ timeMode: "utc", csvLocale: "en", idleTimeout: 30, range: 168 }, lsGet("prefs", {}));
+const prefs = Object.assign({ timeMode: "utc", csvLocale: decimalComma() ? "hu" : "en", idleTimeout: 30, range: 168 }, lsGet("prefs", {}));
+// Temperatures are stored, exported and set in °C; only what's shown follows the unit chosen in Settings.
+function decimalComma() { try { return (1.5).toLocaleString(navigator.language).includes(","); } catch { return false; } }
+const useF = () => prefs.tempUnit === "F";
+const tUnit = () => useF() ? "°F" : "°C";
+const toT = c => useF() ? c * 1.8 + 32 : c;          // °C → the unit shown
+const fromT = v => useF() ? (v - 32) / 1.8 : v;      // the unit shown → °C
+let liveTC = null;   // the connected sensor's temperature (°C), to show it again when the unit changes
+function showLiveT(c) { liveTC = c; $("liveT").textContent = toT(c).toFixed(2) + "°"; }
+const tRows = arr => useF() ? arr.map(s => { const r = s.slice(); r[1] = toT(s[1]); return r; }) : arr;
 // v10: UTC became the default (matching the Windows scripts' --time-mode utc). Older versions saved
 // "local" as the default whenever any setting was stored, so switch once; later choices are kept.
 if (!prefs.utcDefaultApplied) { prefs.timeMode = "utc"; prefs.utcDefaultApplied = true; lsSet("prefs", prefs); }
@@ -856,7 +874,7 @@ async function mergeInto(dev, newSamples) {
 // with stacks. Kept across page reloads (last LOG_MAX lines) so a crash or iOS reload doesn't lose it.
 // Version: the day it's published (Hungarian time), then the build number, counting every version ever published (v125 was the last plain one).
 // Also in core.js?v= (the <script> tag above) and VERSION in python/ATC_MiThermometer_tools.py when it changes.
-const APP_VERSION = "2026-11-28.137";
+const APP_VERSION = "2026-11-28.138";
 const LOG_MAX = 4000;
 const logLines = lsGet("debugLog", []);
 let logDirty = false;
@@ -1235,7 +1253,7 @@ function renderRooms() {
     const title = shownName(n);
     tile.innerHTML = `<div class="rn"></div><div class="rt"></div><div class="rh"></div><div class="rm"></div>`;
     tile.querySelector(".rn").textContent = title;
-    tile.querySelector(".rt").textContent = `${k.t.toFixed(1)}°`;
+    tile.querySelector(".rt").textContent = `${toT(k.t).toFixed(1)}°`;
     tile.querySelector(".rh").textContent = `${k.h.toFixed(0)} %`;
     const logW = logWarning(n);
     tile.querySelector(".rm").textContent = [k.b != null ? `🔋${k.b}%` : "", k.seen ? (k.fromLog ? "downloaded, " : "") + ago(k.seen) : "", logW && (logW.level === "soon" || logW.level === "full") ? "⚠ log" : "", (battery(n) || {}).level === "low" || (battery(n) || {}).level === "empty" ? "⚠ battery" : ""].filter(Boolean).join(" · ");
@@ -1371,7 +1389,7 @@ function renderKnown() {
     const rem = remembered.get(name), lw = logWarning(name);
     const fresh = k.t != null && k.seen && Date.now() - k.seen < 600000;
     const st = left.querySelector(".st");
-    st.textContent = fresh ? `${dev ? "✓ " : ""}${k.t.toFixed(1)}° ${k.h.toFixed(0)}%` : dev ? "✓ Available" : rem && rem._waking ? "Looking…" : "Not available";
+    st.textContent = fresh ? `${dev ? "✓ " : ""}${toT(k.t).toFixed(1)}° ${k.h.toFixed(0)}%` : dev ? "✓ Available" : rem && rem._waking ? "Looking…" : "Not available";
     if (dev) st.classList.add("ok");
     const lg2 = left.querySelector(".lg2");
     lg2.className = "lg2 " + lw.level; lg2.textContent = lw.short ? " · " + lw.short : "";
@@ -1422,7 +1440,7 @@ function renderKnown() {
       add("Name", k.btName || "no name known yet (connect to read it)");
       add("ID", name);
       add("MAC", k.mac || macFromName(name) || "?");
-      if (k.t != null) add("Last heard", `${k.t.toFixed(2)} °C · ${k.h.toFixed(1)} %${k.b != null ? ` · 🔋${k.b}%` : ""}${k.seen ? ` · ${ago(k.seen)}` : ""}`);
+      if (k.t != null) add("Last heard", `${toT(k.t).toFixed(2)} ${tUnit()} · ${k.h.toFixed(1)} %${k.b != null ? ` · 🔋${k.b}%` : ""}${k.seen ? ` · ${ago(k.seen)}` : ""}`);
       add("Log", lw.text.replace(/^Log /, "").replace(/(?: ·|:) full in /, "\nfull in "), "loglvl " + lw.level);  // "full in …" on its own line
       if (bt) add("Battery", `${batteryText(bt)}${Date.now() / 1000 - bt.at > 3 * 86400 ? ` (${ago(bt.at * 1000)})` : ""}`, "loglvl " + BATT_CLASS[bt.level]);
       more.append(dl);
@@ -1777,7 +1795,7 @@ async function readLive(server) {
   } catch (e) { dbg(`Battery service 0x180F unavailable: ${describeErr(e)}`); }
   dbg(`Live values: ${JSON.stringify(out)}`);
   if (device !== dev0 || !chr) return;  // disconnected or switched meanwhile
-  if (out.t != null) $("liveT").textContent = out.t.toFixed(2) + "°";
+  if (out.t != null) showLiveT(out.t);
   if (out.h != null) $("liveH").textContent = out.h.toFixed(1) + "%";
   if (out.b != null) $("liveB").textContent = out.b + "%";
   $("liveNote").textContent = out.t == null ? "Live values not exposed; showing the latest downloaded reading once you've downloaded some." : "";
@@ -1804,7 +1822,7 @@ async function showClockState() {
 }
 function showLatestSample(s) {
   if (!s || !chr) return;
-  if ($("liveT").textContent === "–") $("liveT").textContent = s[1].toFixed(2) + "°";
+  if ($("liveT").textContent === "–") showLiveT(s[1]);
   if ($("liveH").textContent === "–") $("liveH").textContent = s[2].toFixed(1) + "%";
   if ($("liveB").textContent === "–") $("liveB").textContent = (s[3] / 1000).toFixed(2) + " V";
 }
@@ -2292,7 +2310,7 @@ const BATCH = {
 const tzName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "local"; } catch { return "local"; } };
 const modeLabel = m => m === "utc" ? "UTC" : `${tzName()} (UTC${fmtOffset(localOffsetSec())})`;
 function updateTzLabels() {
-  $("timeMode").options[1].textContent = `Local - ${modeLabel("local")}`;
+  $("timeMode").options[1].textContent = `Local time - ${modeLabel("local")}`;
   $("tzShort").textContent = `Set to ${modeLabel(prefs.timeMode)}.`;
   $("tzHelp").textContent = "Used for reading and setting the clocks, also after a download. " + (prefs.timeMode === "utc"
     ? "Charts always show your local time."
@@ -2419,7 +2437,7 @@ const CFG_TEXT = {
   advertising_type: ["Broadcast format", "How the sensor broadcasts its readings. Keep “Custom (pvvx)”: this app's live values read that format (ATC1441 also works). Mi and BTHome are for Xiaomi / Home Assistant receivers."],
   comfort_smiley: ["Comfort smiley", "Show a smiley on the screen that depends on whether temperature and humidity are comfortable."],
   hardware_specific_bit3: ["Screen option (bit 3)", "Display option whose meaning differs between sensor models - leave as it is."],
-  temperature_unit_fahrenheit: ["Show °F on the screen", "Only the sensor's own display; the app and downloaded data always use °C."],
+  temperature_unit_fahrenheit: ["Show °F on the screen", "Only the sensor's own display. The app's unit is in Settings; downloaded readings are always in °C."],
   hardware_specific_bit5: ["Screen option (bit 5)", "Display option whose meaning differs between sensor models - leave as it is."],
   tx_measures_when_connected: ["Send readings while connected", "Push each new measurement to a connected app. Not needed by this app."],
   low_power_measurements: ["Low-power measuring", "Measure in the sensor's low-power mode: saves battery."],
@@ -2909,7 +2927,7 @@ let fitScale = null;
 function fitFixedScale() {
   if (!plotted || !plotted.dataRange || !scalePrefs().on || $("scFit").disabled) return;
   const { t, h } = plotted.dataRange, f = Object.assign({}, fitScale);
-  if (plotted.showT) { f.tLo = Math.floor(t[0]); f.tHi = Math.max(Math.ceil(t[1]), f.tLo + 1); }
+  if (plotted.showT) { const lo = Math.floor(t[0]); f.tLo = fromT(lo); f.tHi = fromT(Math.max(Math.ceil(t[1]), lo + 1)); }
   if (plotted.showH) { f.hLo = Math.floor(h[0]); f.hHi = Math.max(Math.ceil(h[1]), f.hLo + 1); }
   fitScale = f;
   dbg(`Fixed scale fitted to the data shown: ${JSON.stringify(f)}`);
@@ -2921,20 +2939,34 @@ function setupChartSettings() {
     const cur = getDefaults();
     for (const [id, field] of ids) {
       const elx = $(id);
-      if (elx.type === "checkbox") elx.checked = !!cur[field]; else elx.value = cur[field];
+      const isT = field === "tLo" || field === "tHi";
+      const show = v => isT ? Math.round(toT(v) * 10) / 10 : v;
+      if (elx.type === "checkbox") elx.checked = !!cur[field]; else elx.value = show(cur[field]);
       elx.onchange = () => {
         const c = getDefaults();
-        c[field] = elx.type === "checkbox" ? elx.checked : parseFloat(elx.value);
-        if (!isFinite(c[field]) && elx.type !== "checkbox") { elx.value = getDefaults()[field]; return; }
+        const v = parseFloat(elx.value);
+        c[field] = elx.type === "checkbox" ? elx.checked : isT ? Math.round(fromT(v) * 100) / 100 : v;
+        if (!isFinite(c[field]) && elx.type !== "checkbox") { elx.value = show(getDefaults()[field]); return; }
         // keep "from" below "to"
-        if (c.tLo >= c.tHi || c.hLo >= c.hHi) { elx.value = getDefaults()[field]; return; }
+        if (c.tLo >= c.tHi || c.hLo >= c.hHi) { elx.value = show(getDefaults()[field]); return; }
         if (key === "scale") fitScale = null;
         prefs[key] = c; savePrefs(); syncScaleToggle(); drawChart();
       };
     }
   };
-  bind("comfort", comfortPrefs, [["cfOn", "on"], ["cfTLo", "tLo"], ["cfTHi", "tHi"], ["cfHLo", "hLo"], ["cfHHi", "hHi"]]);
-  bind("scale", scalePrefs, [["fsOn", "on"], ["fsTLo", "tLo"], ["fsTHi", "tHi"], ["fsHLo", "hLo"], ["fsHHi", "hHi"]]);
+  const bindAll = () => {
+    bind("comfort", comfortPrefs, [["cfOn", "on"], ["cfTLo", "tLo"], ["cfTHi", "tHi"], ["cfHLo", "hLo"], ["cfHHi", "hHi"]]);
+    bind("scale", scalePrefs, [["fsOn", "on"], ["fsTLo", "tLo"], ["fsTHi", "tHi"], ["fsHLo", "hLo"], ["fsHHi", "hHi"]]);
+    document.querySelectorAll(".tunit").forEach(e => e.textContent = tUnit());
+    for (const id of ["cfTLo", "cfTHi"]) $(id).step = useF() ? 1 : 0.5;
+  };
+  bindAll();
+  $("tempUnit").value = useF() ? "F" : "C";
+  $("tempUnit").onchange = e => {
+    prefs.tempUnit = e.target.value; savePrefs(); log(`Temperature unit → ${tUnit()}`);
+    bindAll(); renderRooms(); renderKnown(); drawChart();
+    if (liveTC != null && $("liveT").textContent !== "–") showLiveT(liveTC);
+  };
   $("nightMode").value = nightMode();
   $("nightMode").onchange = e => { prefs.nightMode = e.target.value; savePrefs(); syncSunSettings(); drawChart(); };
   $("sunAt").onchange = () => {
@@ -3127,7 +3159,7 @@ function drawChart() {
   // value (0 mV, e.g. some imported files) are left out.
   const bat = prefs.showB === true;
   const asBat = arr => arr.filter(s => s[3] > 0).map(s => [s[0], s[1], s[3] / 1000, s[3]]);
-  const data = bat ? asBat(histData.slice(i0, i1)) : histData.slice(i0, i1);
+  const data = bat ? asBat(histData.slice(i0, i1)) : tRows(histData.slice(i0, i1));
   const showT = !bat && prefs.showT !== false, showH = bat || prefs.showH !== false;
   // Left axis = temperature (humidity when temperature is hidden); right axis only when both are shown.
   const L = 40, R = showT && showH ? 40 : 14, T = 22, B = 40, pw = W - L - R, ph = H - T - B;
@@ -3156,7 +3188,7 @@ function drawChart() {
     if (from > 0) j0 = lowerIdx(pStart(histData[j0][0]));
     if (to < histData.length) j1 = lowerIdx(pEnd(pStart(histData[j1 - 1][0])));
   }
-  const lineData = bat ? asBat(histData.slice(j0, j1)) : histData.slice(j0, j1);
+  const lineData = bat ? asBat(histData.slice(j0, j1)) : tRows(histData.slice(j0, j1));
   if (!dom || lineData.length < 2 || dom.b - dom.a <= 0) {
     svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${col("--muted")}" font-size="14">No data in this range</text>`;
     plotted = null; return;
@@ -3184,7 +3216,7 @@ function drawChart() {
   const fixed = Object.assign(scalePrefs(), fitScale);
   const axis = (i, minSpan) => {
     let [lo, hi] = range(i);
-    if (fixed.on && !(bat && i === 2)) [lo, hi] = i === 1 ? [fixed.tLo, fixed.tHi] : [fixed.hLo, fixed.hHi];  // same axes everywhere
+    if (fixed.on && !(bat && i === 2)) [lo, hi] = i === 1 ? [toT(fixed.tLo), toT(fixed.tHi)] : [fixed.hLo, fixed.hHi];  // same axes everywhere
     if (hi - lo < minSpan) { const c = (lo + hi) / 2; lo = c - minSpan / 2; hi = c + minSpan / 2; }
     // Temperature ticks are whole degrees (steps of 1, 2, 5, 10 - never 0.5 or 2.5).
     let step = niceStep((hi - lo) / nTarget);
@@ -3217,7 +3249,7 @@ function drawChart() {
       for (const y of [Math.min(y1, y2), Math.max(y1, y2)])
         if (y >= T && y <= T + ph) el("line", { x1: L, x2: L + pw, y1: y, y2: y, stroke: color, "stroke-width": 1, "stroke-dasharray": "4 4", "stroke-opacity": 0.6 });
     };
-    if (showT) band(yT(cf.tHi), yT(cf.tLo), col("--temp"));
+    if (showT) band(yT(toT(cf.tHi)), yT(toT(cf.tLo)), col("--temp"));
     if (showH && !bat) band(yH(cf.hHi), yH(cf.hLo), col("--hum"));
   }
   // grid + axis labels + units
@@ -3228,7 +3260,7 @@ function drawChart() {
     else el("text", { x: L - 5, y: y + 4, "text-anchor": "end", "font-size": 11, fill: colH }, fmtTick(aH, k));
     if (showT && showH) el("text", { x: W - R + 5, y: y + 4, "font-size": 11, fill: colH }, fmtTick(aH, k));
   }
-  el("text", { x: L - 5, y: T - 9, "text-anchor": "end", "font-size": 11, "font-weight": 600, fill: showT ? col("--temp") : colH }, showT ? "°C" : unitH);
+  el("text", { x: L - 5, y: T - 9, "text-anchor": "end", "font-size": 11, "font-weight": 600, fill: showT ? col("--temp") : colH }, showT ? tUnit() : unitH);
   if (showT && showH) el("text", { x: W - R + 5, y: T - 9, "font-size": 11, "font-weight": 600, fill: colH }, unitH);
   // Clip everything drawn inside the plot area (lines extend to the neighbours just outside the window).
   const defs = el("defs", {}); const cp = document.createElementNS(ns, "clipPath"); cp.setAttribute("id", "plotClip");
@@ -3331,7 +3363,7 @@ function drawChart() {
     } else { note.textContent = tooMuch; note.classList.toggle("hidden", !tooMuch); }
   }
   // Stats table for the visible window, from the raw readings (same in every chart view).
-  const raw = histData.slice(i0, i1);
+  const raw = tRows(histData.slice(i0, i1));
   if (!raw.length) return;
   const when = t => { const d = new Date(t * 1000);
     const z = localStrZ(t).match(/\((summer|winter) time\)$/);
@@ -3345,7 +3377,7 @@ function drawChart() {
     const last = rows[rows.length - 1];
     return [[get(last).toFixed(dec), when(last[0])], [get(lo).toFixed(dec), when(lo[0])], [get(hi).toFixed(dec), when(hi[0])], [(sum / rows.length).toFixed(dec), ""]];
   };
-  const cols = [["°C", column(s => s[1], 2)], ["%", column(s => s[2], 1)], ["V", column(s => s[3] / 1000, 3, true)]].filter(c => c[1]);
+  const cols = [[tUnit(), column(s => s[1], 2)], ["%", column(s => s[2], 1)], ["V", column(s => s[3] / 1000, 3, true)]].filter(c => c[1]);
   const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
   const head = `<tr><th></th>${cols.map(([u]) => `<th>${u}</th>`).join("")}</tr>`;
   // The latest reading's time is the same for every column, so it's shown once, under "Latest".
@@ -3402,8 +3434,8 @@ function syncCompare() {
   }));
 }
 function drawCompare(svg, W, H, col, dom) {
-  const m = cmpPrefs().m, unit = { t: "°C", h: "%", b: "V" }[m], dec = { t: 2, h: 1, b: 3 }[m];
-  const get = m === "b" ? s => s[3] / 1000 : m === "h" ? s => s[2] : s => s[1];
+  const m = cmpPrefs().m, unit = { t: tUnit(), h: "%", b: "V" }[m], dec = { t: 2, h: 1, b: 3 }[m];
+  const get = m === "b" ? s => s[3] / 1000 : m === "h" ? s => s[2] : s => toT(s[1]);
   const L = 40, R = 14, T = 22, B = 40, pw = W - L - R, ph = H - T - B;
   const note = $("avgNote"); note.classList.add("hidden"); plotted = null;
   const shown = cmpShown(), empty = text => { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${col("--muted")}" font-size="14">${text}</text>`; };
@@ -3433,7 +3465,7 @@ function drawCompare(svg, W, H, col, dom) {
   for (const s of series) for (const p of s.pts) if (p[0] >= t0 && p[0] <= t1) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
   if (lo > hi) { empty("No data in this range"); return; }
   const dataRange = [lo, hi], fixed = Object.assign(scalePrefs(), fitScale);
-  if (fixed.on && m !== "b") [lo, hi] = m === "t" ? [fixed.tLo, fixed.tHi] : [fixed.hLo, fixed.hHi];
+  if (fixed.on && m !== "b") [lo, hi] = m === "t" ? [toT(fixed.tLo), toT(fixed.tHi)] : [fixed.hLo, fixed.hHi];
   const minSpan = { t: 1, h: 5, b: 0.05 }[m];
   if (hi - lo < minSpan) { const c = (lo + hi) / 2; lo = c - minSpan / 2; hi = c + minSpan / 2; }
   let step = niceStep((hi - lo) / Math.max(3, Math.min(8, Math.floor(ph / 42))));
@@ -3448,7 +3480,7 @@ function drawCompare(svg, W, H, col, dom) {
   const clipX = (a, b) => [Math.max(L, x(a)), Math.min(L + pw, x(b))];
   const cf = comfortPrefs();
   if (cf.on && m !== "b") {
-    const [a, b] = m === "t" ? [cf.tLo, cf.tHi] : [cf.hLo, cf.hHi], top = Math.max(T, y(b)), bot = Math.min(T + ph, y(a));
+    const [a, b] = m === "t" ? [toT(cf.tLo), toT(cf.tHi)] : [cf.hLo, cf.hHi], top = Math.max(T, y(b)), bot = Math.min(T + ph, y(a));
     if (bot > top) el("rect", { x: L, y: top, width: pw, height: bot - top, fill: col("--muted"), "fill-opacity": 0.08 });
   }
   for (let k = 0; k <= n; k++) {
@@ -3500,7 +3532,7 @@ function showCompareAt(px) {
     let k = Math.min(s.pts.length - 1, lowerIn(s.pts, t)); if (k && Math.abs(s.pts[k - 1][0] - t) < Math.abs(s.pts[k][0] - t)) k--;
     const p = s.pts[k]; if (Math.abs(p[0] - t) > s.gap) continue;  // no reading near this time
     const yy = P.y(p[1]);  // (a fixed scale can leave a line outside the plot: no tag there)
-    if (yy >= P.T - 2 && yy <= P.T + P.ph + 2) tags.push({ y: yy, cx: P.x(p[0]), text: P.unit === "°C" ? `${p[1].toFixed(1)}°` : P.unit === "%" ? `${p[1].toFixed(0)}%` : `${p[1].toFixed(2)} V`,
+    if (yy >= P.T - 2 && yy <= P.T + P.ph + 2) tags.push({ y: yy, cx: P.x(p[0]), text: P.unit[0] === "°" ? `${p[1].toFixed(1)}°` : P.unit === "%" ? `${p[1].toFixed(0)}%` : `${p[1].toFixed(2)} V`,
       name: histLabel(s.id), color: s.color, ink: P.colText, dash: s.slot >= 4 ? "3 2" : null });
     const v = document.createElement("span"); v.className = "rv"; v.append(lineSample(s.slot), `${histLabel(s.id)} ${p[1].toFixed(P.dec)} ${P.unit}`); out.push(v);
   }
@@ -3552,7 +3584,7 @@ function showReadoutAt(clientX) {
     const f = (v, d) => v.toFixed(d);
     const dh = plotted.decH, u = plotted.unitH;
     $("readout").textContent = spanStr(c.start, c.end) +
-      (plotted.showT ? `  ·  °C open ${f(c.t[0], 1)} high ${f(c.t[1], 1)} low ${f(c.t[2], 1)} close ${f(c.t[3], 1)}` : "") +
+      (plotted.showT ? `  ·  ${tUnit()} open ${f(c.t[0], 1)} high ${f(c.t[1], 1)} low ${f(c.t[2], 1)} close ${f(c.t[3], 1)}` : "") +
       (plotted.showH ? `  ·  ${u} open ${f(c.h[0], dh)} high ${f(c.h[1], dh)} low ${f(c.h[2], dh)} close ${f(c.h[3], dh)}` : "") + `  ·  ${c.n} readings`;
     drawMarkerLabels(cx, c.t[3], c.h[3]); drawTimeTag(cx, tagPeriod(c.start, c.end));
     return;
@@ -3563,9 +3595,9 @@ function showReadoutAt(clientX) {
   const u = plotted.unitH, dh = plotted.decH, dh1 = plotted.decH1;
   $("readout").textContent = n > 1
     // Averaged point: say so, with its time span, the range of readings behind it, and how many.
-    ? spanStr(tA, tB) + (plotted.showT ? `  ·  avg ${tm.toFixed(1)} °C (${tLo.toFixed(1)}–${tHi.toFixed(1)})` : "") +
+    ? spanStr(tA, tB) + (plotted.showT ? `  ·  avg ${tm.toFixed(1)} ${tUnit()} (${tLo.toFixed(1)}–${tHi.toFixed(1)})` : "") +
       (plotted.showH ? `  ·  avg ${hm.toFixed(dh)} ${u} (${hLo.toFixed(dh)}–${hHi.toFixed(dh)})` : "") + `  ·  ${n} readings`
-    : `${localStrZ(t)}` + (plotted.showT ? `  ·  ${tm.toFixed(2)} °C` : "") + (plotted.showH ? `  ·  ${hm.toFixed(dh1)} ${u}` : "");
+    : `${localStrZ(t)}` + (plotted.showT ? `  ·  ${tm.toFixed(2)} ${tUnit()}` : "") + (plotted.showH ? `  ·  ${hm.toFixed(dh1)} ${u}` : "");
   drawMarkerLabels(x(best[0]), tm, hm); drawTimeTag(x(best[0]), tagTime(best[0]));
 }
 // "2026-11-22 09:00 – 12:00": the end's date only if it's another one.
