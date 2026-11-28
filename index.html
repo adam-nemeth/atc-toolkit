@@ -387,7 +387,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
     <div class="only-all">
       <div class="row">
         <button id="btnAddSensors">Add sensors…</button>
-        <button id="btnSelAll" class="needs-sensors">Tick all</button>
+        <button id="btnSelAll" class="needs-sensors">Tick available</button>
         <button id="btnSelNone" class="needs-sensors">Untick all</button>
         <span id="readyMsg" class="muted"></span>
       </div>
@@ -402,7 +402,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
     <div id="batchOut"></div>
     <div class="row" style="margin-top:8px">
       <button id="bStop" class="danger hidden">Stop</button>
-      <button id="bRetry" class="primary hidden">Retry failed</button>
+      <button id="bRetry" class="primary hidden">Retry the failed ones</button>
       <button id="bHide" class="hidden">Hide</button>
     </div>
   </section>
@@ -413,7 +413,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
     <div id="connStatus" class="status devstate">Not connected</div>
     <div class="row">
       <button id="btnConnect" class="primary">Connect…</button>
-      <button id="btnConnectAll">Connect (show all)…</button>
+      <button id="btnConnectAll">Connect (list all devices)…</button>
       <button id="btnDisconnect" class="hidden" disabled>Disconnect</button>
     </div>
     <div class="row"><span id="connMsg" class="muted"></span></div>
@@ -438,13 +438,13 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
           <option value="2000">Last 2000</option>
         </select>
       </label>
-      <span class="drift"><label><input type="checkbox" id="optSetErase" checked> Set clock &amp; erase afterwards</label>
+      <span class="drift"><label><input type="checkbox" id="optSetErase" checked> Then set the clock and erase the sensor log</label>
         <button class="linkbtn info" data-more="setEraseHelp">Why both?</button></span>
       <span class="drift"><label><input type="checkbox" id="driftCorr"> Correct clock drift</label>
         <button class="linkbtn info" data-more="driftHelp">Why?</button></span>
     </div>
     <p class="muted hidden" id="setEraseHelp">Done once your readings are saved. Together, they make the sensor's new log start with a correct clock, so clock drift can be corrected. For just one, use <span class="only-single">“Set clock now” or “Erase sensor log…”</span><span class="only-all">“Set clocks” below, or “Erase sensor log…” on the Sensor tab</span>.</p>
-    <p class="muted hidden" id="driftHelp">A sensor's clock can run fast or slow. The clock is read before downloading and, if it's off, the readings since the last clock set are shifted to the right time; the sensor's own times stay in the sensor_timestamp column. It works best with <b>“Set clock &amp; erase”</b> ticked, because the log then always starts right after a clock set.</p>
+    <p class="muted hidden" id="driftHelp">A sensor's clock can run fast or slow. The clock is read before downloading and, if it's off, the readings since the last clock set are shifted to the right time; the sensor's own times stay in the sensor_timestamp column. It works best with <b>“Then set the clock and erase”</b> ticked, because the log then always starts right after a clock set.</p>
     <p class="muted hidden" id="setEraseHint"></p>
     <div class="row only-single" style="margin-top:8px">
       <button id="btnDump" class="primary" disabled>Download</button>
@@ -470,11 +470,11 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
     <h3 class="sub">Configuration</h3>
     <div class="row">
       <button id="bGetCfg">Read configs</button>
-      <button id="bSendCfg">Share configs…</button>
+      <button id="bSendCfg">Export configs…</button>
     </div>
     <div class="row">
-      <button id="bLoadCfg">Load config JSON…</button>
-      <button id="bClearCfg" class="hidden">Forget loaded</button>
+      <button id="bLoadCfg">Load config…</button>
+      <button id="bClearCfg" class="hidden">Forget loaded files</button>
       <button id="bSetCfg">Write config…</button>
       <input type="file" id="fileBatchCfg" accept=".json,application/json" multiple class="hidden">
     </div>
@@ -554,7 +554,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
     <div id="readout" class="muted"></div>
     <div id="avgNote" class="muted hidden" style="font-size:12px;margin-top:2px"></div>
     <p id="battNote" class="hidden" style="margin:8px 0 0"><span id="battText"></span> <button class="linkbtn info" data-more="battHelp">How?</button></p>
-    <p class="muted hidden" id="battHelp">From the stored readings of the last 30 days. The battery (CR2032) stays near 2.9–3.0 V for most of its life and then drops quickly, so the app warns from 2.7 V and estimates the time until 2.5 V only below 2.85 V. Cold lowers the voltage, too.</p>
+    <p class="muted hidden" id="battHelp">From the stored readings of the last 30 days. The battery (CR2032) stays near 2.9–3.0 V for most of its life and then drops quickly, so the app warns below 2.7 V and estimates the time until 2.5 V only below 2.85 V. Cold lowers the voltage, too.</p>
     <div class="stats" id="stats"></div>
     <div class="hist-extra">
     <div class="row" style="margin-top:10px">
@@ -566,7 +566,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
       <button id="btnImport">Import CSV or ZIP…</button>
       <input type="file" id="fileImport" accept=".csv,text/csv,.zip,application/zip" multiple class="hidden">
     </div>
-    <div class="row needs-data"><button id="btnForget" class="danger">Forget this sensor's stored data…</button></div>
+    <div class="row needs-data"><button id="btnForget" class="danger">Delete this sensor's readings from this phone…</button></div>
     </div>
   </section>
 
@@ -584,7 +584,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
       <button class="linkbtn info" data-more="renameHelp">Rules for names</button>
       <p class="muted hidden" id="renameHelp">Up to 16 letters, digits, _ or -. “ATC_” is added in front if you leave it out (the Connect picker only lists names starting with it). The sensor applies the new name after you disconnect; the iPhone may keep showing the old name until Bluetooth is turned off and on.</p>
 
-      <h3 class="sub">Settings</h3>
+      <h3 class="sub">Sensor settings</h3>
       <p class="muted" style="margin-bottom:4px">Change values, then tap “Write config”. <button class="linkbtn info" data-more="cfgHelp">More</button></p>
       <p class="muted hidden" id="cfgHelp">They are read from the sensor when you connect, and nothing is sent before you tap “Write config”. Settings that say “leave as it is” mean different things on different models or firmware versions.</p>
       <div class="row">
@@ -592,8 +592,8 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
         <button id="btnSetCfg" class="primary" disabled>Write config</button>
       </div>
       <div class="row">
-        <button id="btnCfgExport" disabled>Export JSON</button>
-        <button id="btnCfgImport">Load JSON…</button>
+        <button id="btnCfgExport" disabled>Export config…</button>
+        <button id="btnCfgImport">Load config…</button>
         <input type="file" id="fileCfg" accept=".json,application/json" class="hidden">
       </div>
       <div id="cfgForm" class="cfg-grid" style="margin-top:12px"></div>
@@ -611,7 +611,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
     <div class="row">
       <button id="btnSensorsImport" class="primary">Import sensors from JSON…</button>
       <button id="btnSensorsExport">Export sensors to JSON…</button>
-      <button id="btnSensorsClear" class="danger">Clear list…</button>
+      <button id="btnSensorsClear" class="danger">Clear sensor list…</button>
       <input type="file" id="fileSensors" accept=".json,application/json" class="hidden">
     </div>
     <div class="row"><span id="sensorsMsg" class="muted"></span></div>
@@ -619,7 +619,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
       <label class="fld">Time zone of the sensors' clocks
         <select id="timeMode">
           <option value="utc">UTC (default)</option>
-          <option value="local">Local</option>
+          <option value="local">Phone's local time</option>
         </select>
       </label>
     </div>
@@ -643,9 +643,9 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
     <div class="row">
       <label>Backup reminder
         <select id="backupDays">
-          <option value="7">after 7 days</option>
-          <option value="14">after 14 days</option>
-          <option value="30">after 30 days</option>
+          <option value="7">7 days after the last backup</option>
+          <option value="14">14 days after the last backup</option>
+          <option value="30">30 days after the last backup</option>
           <option value="0">off</option>
         </select>
       </label>
@@ -654,8 +654,8 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
     <div class="row">
       <label class="fld">CSV format
         <select id="csvLocale">
-          <option value="en">en: comma, dot decimals</option>
-          <option value="hu">hu: semicolon, comma decimals</option>
+          <option value="en">Commas, 1.5</option>
+          <option value="hu">Semicolons, 1,5 (Hungarian Excel)</option>
         </select>
       </label>
     </div>
@@ -671,8 +671,8 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
       <label><input type="checkbox" id="cfOn"> Shade the comfortable range</label>
     </div>
     <div class="row">
-      <label>°C <input type="number" id="cfTLo" step="0.5" style="width:70px"> – <input type="number" id="cfTHi" step="0.5" style="width:70px"></label>
-      <label>% <input type="number" id="cfHLo" step="1" style="width:70px"> – <input type="number" id="cfHHi" step="1" style="width:70px"></label>
+      <label>Temperature °C <input type="number" id="cfTLo" step="0.5" style="width:70px"> – <input type="number" id="cfTHi" step="0.5" style="width:70px"></label>
+      <label>Humidity % <input type="number" id="cfHLo" step="1" style="width:70px"> – <input type="number" id="cfHHi" step="1" style="width:70px"></label>
     </div>
     </div>
     <div class="sgroup">
@@ -699,8 +699,8 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
       <label><input type="checkbox" id="fsOn"> Fixed scale (same axes for every sensor and zoom)</label>
     </div>
     <div class="row">
-      <label>°C <input type="number" id="fsTLo" step="1" style="width:70px"> – <input type="number" id="fsTHi" step="1" style="width:70px"></label>
-      <label>% <input type="number" id="fsHLo" step="5" style="width:70px"> – <input type="number" id="fsHHi" step="5" style="width:70px"></label>
+      <label>Temperature °C <input type="number" id="fsTLo" step="1" style="width:70px"> – <input type="number" id="fsTHi" step="1" style="width:70px"></label>
+      <label>Humidity % <input type="number" id="fsHLo" step="5" style="width:70px"> – <input type="number" id="fsHHi" step="5" style="width:70px"></label>
     </div>
     </div>
   </section>
@@ -717,7 +717,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
       <div class="row">
         <button id="btnLogSend" class="primary">Share log…</button>
         <button id="btnLogCopy">Copy log</button>
-        <button id="btnLogClear" class="danger">Clear</button>
+        <button id="btnLogClear" class="danger">Clear log…</button>
         <span id="logMsg" class="muted"></span>
       </div>
       <div id="log"></div>
@@ -738,7 +738,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
   <div class="expHead"><b>Sensors</b><button class="linkbtn info" id="expAll">All</button><button class="linkbtn info" id="expNone">None</button></div>
   <div id="expList"></div>
   <div class="row"><label class="fld">Readings <select id="expRange"></select></label></div>
-  <div class="row"><label class="fld">Format <select id="expLocale"><option value="en">en: comma, dot decimals</option><option value="hu">hu: semicolon, comma decimals</option></select></label></div>
+  <div class="row"><label class="fld">Format <select id="expLocale"><option value="en">Commas, 1.5</option><option value="hu">Semicolons, 1,5 (Hungarian Excel)</option></select></label></div>
   <div class="row" id="expZipRow"><label><input type="checkbox" id="expZip"> Put them in one ZIP file</label></div>
   <p class="muted" id="expSum"></p>
   <div class="btns"><button id="expCancel">Cancel</button><button id="expOk" class="primary">Export…</button></div>
@@ -746,7 +746,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <!-- Pure logic (also used by the tests); the ?v= makes phones fetch the new copy with each release. -->
-<script src="core.js?v=2026-11-26.136"></script>
+<script src="core.js?v=2026-11-28.137"></script>
 <script>
 "use strict";
 const LOCALE = "en-GB";  // dates and numbers match the English texts, whatever the phone's language
@@ -856,7 +856,7 @@ async function mergeInto(dev, newSamples) {
 // with stacks. Kept across page reloads (last LOG_MAX lines) so a crash or iOS reload doesn't lose it.
 // Version: the day it's published (Hungarian time), then the build number, counting every version ever published (v125 was the last plain one).
 // Also in core.js?v= (the <script> tag above) and VERSION in python/ATC_MiThermometer_tools.py when it changes.
-const APP_VERSION = "2026-11-26.136";
+const APP_VERSION = "2026-11-28.137";
 const LOG_MAX = 4000;
 const logLines = lsGet("debugLog", []);
 let logDirty = false;
@@ -1298,7 +1298,7 @@ function exportSensors() {
 }
 async function clearSensors() {
   if (!await ask("This removes the sensors and their descriptions from this browser. Downloaded readings stay. You can load the list again from a sensors.json.",
-    { title: "Clear the sensor list?", ok: "Clear list", danger: true })) return;
+    { title: "Clear the sensor list?", ok: "Clear sensor list", danger: true })) return;
   rooms = {}; known = {}; batchSel.clear();
   lsSet("rooms", rooms); saveKnown(); saveSel();
   log("Sensor list cleared");
@@ -1699,7 +1699,7 @@ async function disconnectAndWait() {
 function pickerFailed(e) {
   if (e && e.name === "NotFoundError" && /cancel/i.test(e.message || "")) { showInfo("Picker cancelled."); return; }
   showError("Bluetooth picker", e);
-  $("connMsg").textContent += " - try “Connect (show all)”, and check that Bluetooth is on and Bluefy is allowed to use it (iPhone Settings → Privacy & Security → Bluetooth).";
+  $("connMsg").textContent += " - try “Connect (list all devices)”, and check that Bluetooth is on and Bluefy is allowed to use it (iPhone Settings → Privacy & Security → Bluetooth).";
 }
 function onDisconnected(ev) {
   // Events from a sensor we already switched away from must not tear down the current connection.
@@ -1944,7 +1944,7 @@ async function dump(opts = {}) {
           if (clk) saveClockLog(key, { set: { before: t + Math.round(clk.sensor - clk.phone), at: t } });
         }
         const r = await request([0x36, 0x12, 0x34], b => b[0] === 0x36);
-        log(r ? "Sensor confirmed: log erased." : "No reply to delete; check with another download.");
+        log(r ? "Sensor confirmed: log erased." : "No reply to the erase command. Download again to check.");
         result.deleted = !!r;
       } catch (e) { log("Setting the clock or erasing failed (the readings are saved): " + describeErr(e), "err"); }
     }
@@ -2068,7 +2068,7 @@ async function resetBtName() {
   await setBtName(null);
 }
 
-// ===== Batch config files ("Load config JSON…") =====
+// ===== Batch config files ("Load config…") =====
 // Kept in memory for this visit. batchCfgPer: sensor name -> {cfg, file}; batchCfgShared: {cfg, file}.
 let batchCfgShared = null; const batchCfgPer = {};
 // Bring any accepted config JSON (with or without the "bits" breakdown) into the full decoded shape.
@@ -2175,7 +2175,7 @@ async function runBatch(label, fn, targets = batchTargets(), prev = null) {
     log(`==== Batch "${label}" done: ${okCount}/${all.length} OK ====`);
     inBatch = false; toast(head.textContent, failed.length ? "warn" : "ok");
     lastBatch = { label, fn, failed, results };
-    $("bRetry").textContent = batchAbort ? `Continue (${failed.length})` : `Retry failed (${failed.length})`;
+    $("bRetry").textContent = batchAbort ? `Continue (${failed.length})` : `Retry the failed ones (${failed.length})`;
     $("bRetry").classList.toggle("hidden", !failed.length); $("bHide").classList.remove("hidden");
     $("bStop").classList.add("hidden"); setTimeout(() => { if (!inBatch) prog.style.display = "none"; }, 1500);
     renderKnown();
@@ -2258,7 +2258,7 @@ const BATCH = {
       return { n, src };
     });
     const missing = plan.filter(p => !p.src).map(p => sensorLabel(p.n));
-    if (missing.length === plan.length) { tell("No config to write. Tap “Load config JSON…” and choose a file, or prepare one in the Sensor tab's config editor."); return; }
+    if (missing.length === plan.length) { tell("No config to write. Tap “Load config…” and choose a file, or prepare one in the Sensor tab's config editor."); return; }
     const lines = plan.map(p => `• ${sensorLabel(p.n)}: ${p.src ? `${p.src[1].file} - ${cfgSummary(p.src[1].cfg)}` : "nothing to write - skipped"}`);
     if (!await ask(`${lines.join("\n")}\n\nEach sensor keeps its own hardware-specific bits and calibration offsets.`,
       { title: `Write config to ${count(plan.length - missing.length, "sensor")}?`, ok: "Write config" })) return;
@@ -2358,7 +2358,7 @@ async function deleteLog() {
     { title: `Erase the log of ${shownName(target)}?`, ok: "Erase log", danger: true })) return;
   if (!stillConnected(target)) return;
   const r = await request([0x36, 0x12, 0x34], b => b[0] === 0x36);
-  log(r ? "Sensor confirmed: log erased." : "No reply (idle timeout); it may still have deleted.");
+  log(r ? "Sensor confirmed: log erased." : "No reply (idle timeout). The log may still have been erased.");
   toast(r ? `Log of ${shownName(target)} erased` : "No reply from the sensor - its log may still have been erased", r ? "ok" : "warn");
   if (r && sensorName) noteSensorLog(sensorName, 0);
 }
@@ -3837,7 +3837,7 @@ function updateStatusBar() {
         { title: "Set the clock and erase after downloading?", ok: "Turn on" })
       : await ask("The sensor's log keeps filling up, and clock drift is harder to correct.",
         { title: "Don't set the clock or erase?", ok: "Only download" });
-    if (yes) { box.checked = want; prefs.dlSetErase = want; savePrefs(); log(`Option "Set clock & erase": ${want ? "on" : "off"}`); }
+    if (yes) { box.checked = want; prefs.dlSetErase = want; savePrefs(); log(`Option "Then set the clock and erase": ${want ? "on" : "off"}`); }
     updateDownloadButtons();
   };
   $("dumpCount").onchange = updateDownloadButtons;

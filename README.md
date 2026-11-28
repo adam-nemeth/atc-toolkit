@@ -28,7 +28,7 @@ Your data stays on your phone. Nothing is sent anywhere.
 
 1. Flash the pvvx firmware onto the sensor (see the [pvvx project](https://github.com/pvvx/ATC_MiThermometer)).
 2. On the iPhone, install the free **Bluefy** browser (Safari has no Web Bluetooth) and open the link above.
-3. **Sensor** tab: *Connect…* → pick the sensor → *Download, set clock & erase…* (*Set clock & erase* is one option, on by default; the button says what it will do, and the app asks before erasing).
+3. **Sensor** tab: *Connect…* → pick the sensor → *Download, set clock & erase…* (*Then set the clock and erase the sensor log* is one option, on by default; the button says what it will do, and the app asks before erasing).
 4. **Readings** tab: chart (pinch to zoom, drag to move, tap for values, turn the phone sideways for full screen), min/max/average, *Compare* for several sensors in one chart, and *Export CSV* for one or more sensors (also as one ZIP file).
 5. **Batch** tab: the same for all your sensors in one go, with a retry for those that failed.
 
