@@ -36,6 +36,38 @@ test("tapping the chart shows the reading there", async ({ page }) => {
   await expect(page.locator("#readout")).toContainText("%");
 });
 
+// The labels next to the marker: each text sits inside its box with room on both sides, and a value on
+// its own is centred (it used to be measured thinner than it's drawn, so it pressed against one side).
+test("marker labels: text centred in its box, never touching the edge", async ({ page }) => {
+  await openApp(page, { path: "./?demo&tab=history" });
+  const paddings = () => page.evaluate(() => {
+    const rects = [...document.querySelectorAll("#chart rect[rx]")];
+    const texts = [...document.querySelectorAll("#chart text")];
+    return rects.map(r => {
+      const rb = r.getBBox();
+      const inside = texts.filter(t => { const b = t.getBBox(), cy = b.y + b.height / 2; return cy > rb.y && cy < rb.y + rb.height && b.x + b.width > rb.x && b.x < rb.x + rb.width; });
+      const tb = inside.map(t => t.getBBox());
+      return { text: inside.map(t => t.textContent).join(" "), parts: inside.length,
+        left: Math.min(...tb.map(b => b.x)) - rb.x, right: rb.x + rb.width - Math.max(...tb.map(b => b.x + b.width)) };
+    }).filter(b => b.parts);
+  });
+  const chart = page.locator("#chart"), box = await chart.boundingBox();
+  for (const compare of [false, true]) {
+    if (compare) await page.locator("#btnCompare").click();
+    for (const f of [0.08, 0.3, 0.55, 0.8, 0.97]) {   // the labels go right of the marker, and left near the right edge
+      await chart.click({ position: { x: box.width * f, y: box.height / 2 } });
+      const tags = await paddings();
+      expect(tags.length, `labels at ${f}`).toBeGreaterThanOrEqual(2);
+      for (const t of tags) {
+        const where = `${compare ? "compare" : "one sensor"} at ${f}: "${t.text}" ${t.left.toFixed(1)} / ${t.right.toFixed(1)} px`;
+        expect(Math.min(t.left, t.right), where).toBeGreaterThanOrEqual(3);
+        if (t.parts === 1) expect(Math.abs(t.left - t.right), where).toBeLessThanOrEqual(1.5);
+      }
+      await page.waitForTimeout(450);   // not a double tap (that resets the zoom)
+    }
+  }
+});
+
 test("°F: chart, stats and readout follow the setting; °C stays the default", async ({ page }) => {
   await openApp(page, { path: "./?demo&tab=history" });
   const tC = parseFloat((await page.locator("#stats tr").nth(1).locator("b").first().textContent()));
