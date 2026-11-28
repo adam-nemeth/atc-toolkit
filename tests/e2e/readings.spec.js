@@ -31,7 +31,7 @@ test("demo chart: axes, stats, ranges and the time axis", async ({ page }) => {
 test("tapping the chart shows the reading there", async ({ page }) => {
   await openApp(page, { path: "./?demo&tab=history" });
   const box = await page.locator("#chart").boundingBox();
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.locator("#chart").click({ position: { x: box.width / 2, y: box.height / 2 } });   // scrolls it into view first
   await expect(page.locator("#readout")).toContainText("°C");
   await expect(page.locator("#readout")).toContainText("%");
 });
