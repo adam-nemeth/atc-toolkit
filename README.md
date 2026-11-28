@@ -64,7 +64,9 @@ This only works thanks to [**pvvx/ATC_MiThermometer**](https://github.com/pvvx/A
 
 ## For developers
 
-The app is a single page, [`index.html`](index.html), with its logic in [`core.js`](core.js). Tests need no installs, and run on GitHub with every push:
+The app is a single page, [`index.html`](index.html), with its logic in [`core.js`](core.js). The app itself needs no build or install. All tests run on GitHub with every push.
+
+The unit tests need no installs:
 
 ```
 node --test tests/
@@ -72,6 +74,16 @@ python -m unittest discover -s tests
 ```
 
 Both test the clock-drift correction against the same simulated sensor logs ([`tests/fixtures`](tests/fixtures/), made by [`tests/make_fixtures.py`](tests/make_fixtures.py)), so the app and the Python tool stay in step.
+
+The browser tests ([`tests/e2e`](tests/e2e/)) open the real page in headless Chromium at iPhone 13 mini size and use it like a person would: the demo, the chart, settings, CSV import and export, backup and restore, and the Sensor and Batch tabs with fake Bluetooth sensors that answer like the pvvx firmware. They check, for example, that a sensor's log is only erased after all its readings are saved, and never after a download that stopped early or lost readings. They need Node.js and, once, Playwright:
+
+```
+npm install
+npx playwright install chromium
+npm run test:e2e
+```
+
+`npm run test:all` runs all three.
 
 Versions are the day of publishing and the build number, which counts every version ever published, e.g. `v2026-11-25.126`. The app shows it at the top, and `--version` prints the Python tool's.
 
