@@ -38,7 +38,15 @@ test("tapping the chart shows the reading there", async ({ page }) => {
 
 // The labels next to the marker: each text sits inside its box with room on both sides, and a value on
 // its own is centred (it used to be measured thinner than it's drawn, so it pressed against one side).
-test("marker labels: text centred in its box, never touching the edge", async ({ page }) => {
+for (const safariCanvas of [false, true])
+test(`marker labels: text centred in its box, never touching the edge${safariCanvas ? " (canvas measuring in another font, as on the iPhone)" : ""}`, async ({ page }) => {
+  // On the iPhone, a canvas ignores the -apple-system font the page uses and measures in a fallback font,
+  // so labels sized with a canvas didn't fit their text there. Here: a canvas that measures in serif.
+  if (safariCanvas) await page.addInitScript(() => {
+    const desc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "font");
+    Object.defineProperty(CanvasRenderingContext2D.prototype, "font", { configurable: true, get() { return desc.get.call(this); },
+      set(v) { desc.set.call(this, String(v).replace(/(\d+px)\s.*$/, "$1 serif")); } });
+  });
   await openApp(page, { path: "./?demo&tab=history" });
   const paddings = () => page.evaluate(() => {
     const rects = [...document.querySelectorAll("#chart rect[rx]")];
@@ -46,9 +54,10 @@ test("marker labels: text centred in its box, never touching the edge", async ({
     return rects.map(r => {
       const rb = r.getBBox();
       const inside = texts.filter(t => { const b = t.getBBox(), cy = b.y + b.height / 2; return cy > rb.y && cy < rb.y + rb.height && b.x + b.width > rb.x && b.x < rb.x + rb.width; });
-      const tb = inside.map(t => t.getBBox());
+      const tb = inside.map(t => t.getBBox()).sort((a, b) => a.x - b.x);
       return { text: inside.map(t => t.textContent).join(" "), parts: inside.length,
-        left: Math.min(...tb.map(b => b.x)) - rb.x, right: rb.x + rb.width - Math.max(...tb.map(b => b.x + b.width)) };
+        left: tb[0].x - rb.x, right: rb.x + rb.width - (tb[tb.length - 1].x + tb[tb.length - 1].width),
+        gap: tb.length > 1 ? tb[1].x - (tb[0].x + tb[0].width) : null };
     }).filter(b => b.parts);
   });
   const chart = page.locator("#chart"), box = await chart.boundingBox();
@@ -60,8 +69,12 @@ test("marker labels: text centred in its box, never touching the edge", async ({
       expect(tags.length, `labels at ${f}`).toBeGreaterThanOrEqual(2);
       for (const t of tags) {
         const where = `${compare ? "compare" : "one sensor"} at ${f}: "${t.text}" ${t.left.toFixed(1)} / ${t.right.toFixed(1)} px`;
-        expect(Math.min(t.left, t.right), where).toBeGreaterThanOrEqual(3);
+        expect(Math.min(t.left, t.right), where).toBeGreaterThanOrEqual(3.5);
+        expect(Math.max(t.left, t.right), where).toBeLessThanOrEqual(7.5);
         if (t.parts === 1) expect(Math.abs(t.left - t.right), where).toBeLessThanOrEqual(1.5);
+        // Value and description: the same small gap in every label, so the descriptions line up.
+        if (t.gap != null) expect(t.gap, `${where}, gap ${t.gap.toFixed(1)} px`).toBeGreaterThanOrEqual(3.5);
+        if (t.gap != null) expect(t.gap, `${where}, gap ${t.gap.toFixed(1)} px`).toBeLessThanOrEqual(6.5);
       }
       await page.waitForTimeout(450);   // not a double tap (that resets the zoom)
     }

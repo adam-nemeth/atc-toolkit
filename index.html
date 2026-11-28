@@ -762,7 +762,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <!-- Pure logic (also used by the tests); the ?v= makes phones fetch the new copy with each release. -->
-<script src="core.js?v=2026-11-28.144"></script>
+<script src="core.js?v=2026-11-28.145"></script>
 <script>
 "use strict";
 const LOCALE = "en-GB";  // dates and numbers match the English texts, whatever the phone's language
@@ -886,7 +886,7 @@ async function mergeInto(dev, newSamples) {
 // with stacks. Kept across page reloads (last LOG_MAX lines) so a crash or iOS reload doesn't lose it.
 // Version: the day it's published (Hungarian time), then the build number, counting every version ever published (v125 was the last plain one).
 // Also in core.js?v= (the <script> tag above) and VERSION in python/ATC_MiThermometer_tools.py when it changes.
-const APP_VERSION = "2026-11-28.144";
+const APP_VERSION = "2026-11-28.145";
 const LOG_MAX = 4000;
 const logLines = lsGet("debugLog", []);
 let logDirty = false;
@@ -2869,17 +2869,33 @@ async function loadChart() {
   drawChart();
 }
 let plotted = null;
-// Width in px of an 11 px chart label (canvas measurement; works even while the chart is hidden).
-let measureCtx = null;
+// Width in px of an 11 px chart label, measured with an SVG text in the chart's own font, so it's exactly
+// what the chart draws. (A canvas measured with another font on the iPhone: Safari's canvas ignores
+// -apple-system, so labels didn't fit their boxes.) The measuring SVG sits hidden in the page itself,
+// so it works even while the chart is hidden.
+let measureEl = null;
+const measureCache = new Map();
 function measureText11() {
-  let family = "sans-serif";
-  try { family = getComputedStyle($("chart")).fontFamily || family; } catch {}
-  try { measureCtx = measureCtx || document.createElement("canvas").getContext("2d"); } catch {}
+  if (!measureEl || !measureEl.isConnected) {
+    try {
+      const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("aria-hidden", "true");
+      svg.style.cssText = "position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden;overflow:hidden";
+      svg.style.fontFamily = getComputedStyle($("chart")).fontFamily;
+      measureEl = document.createElementNS(ns, "text"); measureEl.setAttribute("font-size", 11);
+      svg.appendChild(measureEl); document.body.appendChild(svg); measureCache.clear();
+    } catch { measureEl = null; }
+  }
   // bold: true = 600, or the exact font weight the text is drawn with (e.g. 700).
   return (s, bold) => {
-    if (!measureCtx) return s.length * (bold ? 7 : 6.5);
-    measureCtx.font = `${bold ? (bold === true ? 600 : bold) + " " : ""}11px ${family}`;
-    return measureCtx.measureText(s).width;
+    const weight = bold ? (bold === true ? 600 : bold) : 400, key = weight + "|" + s;
+    const known = measureCache.get(key); if (known != null) return known;
+    let w = 0;
+    try { measureEl.setAttribute("font-weight", weight); measureEl.textContent = s; w = measureEl.getComputedTextLength(); } catch {}
+    if (!(w > 0)) return s ? s.length * (bold ? 7 : 6.5) : 0;   // not measurable right now: a guess, not kept
+    if (measureCache.size > 3000) measureCache.clear();
+    measureCache.set(key, w);
+    return w;
   };
 }
 // Local time as text; within 3 hours of a change, also which clock it is.
