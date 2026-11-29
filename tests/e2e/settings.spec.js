@@ -85,7 +85,7 @@ test("About, at the bottom of Settings, links to the project page", async ({ pag
   await showTab(page, "settings");
   const about = page.locator("#aboutCard");
   await expect(about).toBeVisible();
-  await expect(about).toContainText(await page.evaluate(() => APP_VERSION));
+  await expect(about).toHaveText(/^\s*About\s*Open source \(MIT\) · Project page on GitHub\s*$/);
   await expect(page.locator("#aboutLink")).toHaveAttribute("href", "https://github.com/adam-nemeth/atc-toolkit");
   await expect(page.locator("#aboutLink")).toHaveAttribute("target", "_blank");
   // The last card on the Settings tab.

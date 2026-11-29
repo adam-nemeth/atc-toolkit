@@ -735,9 +735,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
 
   <section class="card" data-tab="settings" id="aboutCard">
     <h2>About</h2>
-    <p style="margin-top:0">ATC MiThermometer Toolkit <span class="muted" id="aboutVersion"></span></p>
-    <p class="muted">Free and open source (MIT license). Your readings stay on this phone: no account, no cloud.</p>
-    <p style="margin-bottom:0"><a id="aboutLink" href="https://github.com/adam-nemeth/atc-toolkit" target="_blank" rel="noopener">Project page on GitHub</a>: instructions, the command-line tool for computers, and where to report a problem.</p>
+    <p style="margin:0"><span class="muted">Open source (MIT) ·</span> <a id="aboutLink" href="https://github.com/adam-nemeth/atc-toolkit" target="_blank" rel="noopener">Project page on GitHub</a></p>
   </section>
   </div>
 </main>
@@ -762,7 +760,7 @@ body[data-tab="all"] #knownList .kc .sub { padding-left: 28px; }
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <!-- Pure logic (also used by the tests); the ?v= makes phones fetch the new copy with each release. -->
-<script src="core.js?v=2026-11-28.145"></script>
+<script src="core.js?v=2026-11-29.146"></script>
 <script>
 "use strict";
 const LOCALE = "en-GB";  // dates and numbers match the English texts, whatever the phone's language
@@ -886,7 +884,7 @@ async function mergeInto(dev, newSamples) {
 // with stacks. Kept across page reloads (last LOG_MAX lines) so a crash or iOS reload doesn't lose it.
 // Version: the day it's published (Hungarian time), then the build number, counting every version ever published (v125 was the last plain one).
 // Also in core.js?v= (the <script> tag above) and VERSION in python/ATC_MiThermometer_tools.py when it changes.
-const APP_VERSION = "2026-11-28.145";
+const APP_VERSION = "2026-11-29.146";
 const LOG_MAX = 4000;
 const logLines = lsGet("debugLog", []);
 let logDirty = false;
@@ -3867,7 +3865,7 @@ function updateStatusBar() {
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.go));
   showTab(lsGet("tab", "single"));
   setInterval(updateStatusBar, 1000);
-  $("appVersionTop").textContent = `v${APP_VERSION}`; $("aboutVersion").textContent = `v${APP_VERSION}`;
+  $("appVersionTop").textContent = `v${APP_VERSION}`;
   logEnvironment(); flushLog();
   $("btnLogSend").onclick = sendLog;
   $("advanced").ontoggle = () => { $("log").scrollTop = $("log").scrollHeight; };
